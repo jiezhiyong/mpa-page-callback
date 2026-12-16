@@ -1,6 +1,6 @@
 {
   "name": "mpa-page-callback",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Page return callbacks for MPA & Hybrid WebView: BroadcastChannel/storage transport + TTL mailbox + pluggable onShow adapter.",
   "keywords": [
     "mpa",
