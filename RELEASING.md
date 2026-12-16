@@ -14,31 +14,24 @@ npm run typecheck && npm test && npm run build
 
 工作流位于 [`.github/workflows/publish.yml`](.github/workflows/publish.yml)，推送 `v*` tag 或在 GitHub Actions 页面手动触发时自动发布，并附带 npm provenance 签章。
 
-### 1. 首次配置发布凭证（二选一）
+### 1. 配置发布凭证（Trusted Publishing / OIDC）
 
-#### 方式 A：使用 `NPM_TOKEN`（首次发布新包推荐）
+工作流已配置为使用 npm **Trusted Publishing（OIDC）**，无需在 GitHub Secrets 中维护长效 `NPM_TOKEN`：
 
-1. 登录 [npmjs.org](https://www.npmjs.com/) → 头像 → **Access Tokens** → **Generate New Token (Granular Access Token)**。
-2. 权限选择对 `mpa-page-callback`（或 All packages）有 **Read and write**，勾选 **Bypass two-factor authentication**（若账号开启了 2FA）。
-3. 复制生成的 Token，前往 GitHub 仓库的 **Settings → Secrets and variables → Actions → New repository secret**：
-   - Name: `NPM_TOKEN`
-   - Secret: 粘贴 Token
-
-#### 方式 B：使用 Trusted Publishing / OIDC（首版发布后推荐切换）
-
-1. 先完成 `0.1.0` 首次发布，使包在 npm 上存在。
-2. 在 npmjs.org 打开 `mpa-page-callback` → **Settings → Publishing access → Trusted Publisher (GitHub Actions)**：
+1. 若包尚未在 npm 上存在，先通过本地 `npm publish --access public` 完成 `0.1.0` 首次发布。
+2. 在 [npmjs.org](https://www.npmjs.com/) 打开 `mpa-page-callback` → **Settings → Publishing access → Trusted Publisher (GitHub Actions)**：
    - Organization / user: `jiezhiyong`
    - Repository: `mpa-page-callback`
    - Workflow filename: `publish.yml`
-3. 绑定成功后即可删除 GitHub Secrets 中的 `NPM_TOKEN`，后续发布无需维护长效 Token。
+   - Environment: 留空
+3. 绑定完成后，可删除 GitHub Secrets 中遗留的 `NPM_TOKEN`（如有），后续推送 tag 即可由 GitHub Actions 自动通过 OIDC 发布。
 
 ### 2. 首次发布（`v0.1.0`）
 
 ```bash
 git add .
 git commit -m "feat: initial release"
-git tag v0.1.0
+git tag -a v0.1.0 -m "v0.1.0"
 git push origin main --follow-tags
 ```
 
@@ -98,6 +91,6 @@ npm publish --registry=https://<你的私服地址>/
 
 ## 四、常见问题
 
-- **CI 报 `ENEEDAUTH` / `403`**：检查 GitHub Secrets 中的 `NPM_TOKEN` 是否有效、是否过期，或是否勾选了 Bypass 2FA。
+- **CI 报 `ENEEDAUTH` / `403` / `422`**：检查 npm 后台 **Trusted Publisher** 中的 Owner、Repository、Workflow filename（`publish.yml`）与 Environment 是否与仓库完全一致，且仓库为公开仓库（`--provenance` 要求公开仓库）。
 - **报 `You cannot publish over the previously published versions`**：`package.json` 中的版本号已发布过，需先执行 `npm version patch` 升级版本并推送新 tag。
 - **发布前想本地完整校验**：直接运行 `pnpm run typecheck && pnpm test && pnpm run build && npm pack --dry-run`。
